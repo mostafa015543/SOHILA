@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عيدية مخصوصة ليك ❤️</title>
+    <!-- استدعاء خط عربي جميل -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- مكتبة الكونفيتي (قصاصات الورق الملونة) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #ff4d6d;
+            --secondary-color: #ff8fa3;
+            --bg-gradient: linear-gradient(135deg, #2b1055 0%, #7597de 100%);
+            --romantic-bg: linear-gradient(to bottom, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            /* لمنع التحديد أثناء اللعب */
+        }
+
+        body {
+            font-family: 'Tajawal', sans-serif;
+            overflow: hidden;
+            background: var(--romantic-bg);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            text-align: center;
+        }
+
+        /* --- شاشة البداية --- */
+        #start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            background-image: url('https://images.unsplash.com/photo-1518199266791-5375a83190b7?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.8s ease;
+        }
+
+        #start-screen h1 {
+            font-size: 2.5rem;
+            text-shadow: 0 0 20px #ff4d6d;
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        .btn-start {
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            background: #ff4d6d;
+            border: none;
+            border-radius: 50px;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 0 15px #ff4d6d;
+            font-family: 'Tajawal', sans-serif;
+            transition: transform 0.2s;
+        }
+
+        .btn-start:active {
+            transform: scale(0.95);
+        }
+
+        /* --- حاوية اللعبة --- */
+        #game-container {
+            display: none;
+            /* مخفي في البداية */
+            width: 100%;
+            max-width: 500px;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .header-text {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            color: #d63384;
+        }
+
+        /* --- العجلة --- */
+        .wheel-wrapper {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            margin: 20px auto;
+            perspective: 1000px;
+            /* للثري دي */
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            transform: rotateX(20deg);
+            /* ميلان للعجلة لتعطي إيحاء 3D */
+            transition: transform 3s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 50px;
+            background: #fff;
+            clip-path: polygon(50% 100%, 0 0, 100% 0);
+            z-index: 10;
+            filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.3));
+        }
+
+        .spin-btn {
+            margin-top: 30px;
+            padding: 12px 50px;
+            font-size: 1.4rem;
+            background: linear-gradient(45deg, #ff4d6d, #ff8fa3);
+            border: 2px solid white;
+            border-radius: 30px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 77, 109, 0.4);
+            font-family: 'Tajawal', sans-serif;
+        }
+
+        .spin-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* --- التحكم بالصوت --- */
+        .music-control {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(255, 255, 255, 0.3);
+            padding: 5px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        /* --- العد التنازلي --- */
+        #countdown-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+        }
+
+        #countdown-number {
+            font-size: 8rem;
+            color: #fff;
+            font-weight: 900;
+            animation: zoomIn 0.5s infinite alternate;
+        }
+
+        /* --- نافذة النتيجة --- */
+        #result-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 60;
+            padding: 20px;
+        }
+
+        .result-card {
+            background: white;
+            color: #333;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 0 50px rgba(255, 77, 109, 0.6);
+            animation: popUp 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 4px solid #ff4d6d;
+        }
+
+        .result-amount {
+            font-size: 3rem;
+            color: #ff4d6d;
+            font-weight: 900;
+            margin: 10px 0;
+        }
+
+        .result-message {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .final-gift {
+            margin-top: 20px;
+            padding: 15px;
+            background: #ffe6eb;
+            border-radius: 10px;
+            border: 2px dashed #ff4d6d;
+            animation: glow 2s infinite;
+        }
+
+        /* --- الأنيميشن --- */
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        @keyframes zoomIn {
+            from {
+                transform: scale(0.5);
+                opacity: 0.5;
+            }
+
+            to {
+                transform: scale(1.2);
+                opacity: 1;
+            }
+        }
+
+        @keyframes popUp {
+            from {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes glow {
+            0% {
+                box-shadow: 0 0 5px #ff4d6d;
+            }
+
+            50% {
+                box-shadow: 0 0 20px #ff4d6d, 0 0 10px #fff;
+            }
+
+            100% {
+                box-shadow: 0 0 5px #ff4d6d;
+            }
+        }
+
+        /* استجابة للموبايل الصغير */
+        @media (max-width: 380px) {
+            .wheel-wrapper {
+                width: 300px;
+                height: 300px;
+            }
+
+            #start-screen h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- موسيقى الخلفية -->
+    <audio id="bg-music" loop>
+        <source
+            src="https://cdn.pixabay.com/download/audio/2022/10/25/audio_5147939166.mp3?filename=romantic-piano-122756.mp3"
+            type="audio/mpeg">
+    </audio>
+
+    <!-- صوت الفوز -->
+    <audio id="win-sound">
+        <source src="https://cdn.pixabay.com/download/audio/2022/03/24/audio_070720d660.mp3?filename=success-1-6297.mp3"
+            type="audio/mpeg">
+    </audio>
+
+    <!-- شاشة البداية -->
+    <div id="start-screen">
+        <h1>عيدية مخصوصة ليك ❤️</h1>
+        <button class="btn-start" onclick="startGame()">ابدأ المفاجأة 🎁</button>
+    </div>
+
+    <!-- حاوية اللعبة -->
+    <div id="game-container">
+        <div class="music-control" onclick="toggleMusic()">🔊</div>
+        <h2 class="header-text">جرب حظك يا جميل 😍</h2>
+
+        <div class="wheel-wrapper">
+            <div class="pointer"></div>
+            <canvas id="wheelCanvas" width="500" height="500"></canvas>
+        </div>
+
+        <button class="spin-btn" id="spinBtn" onclick="spinWheel()">لف العجلة! 🎡</button>
+    </div>
+
+    <!-- العد التنازلي -->
+    <div id="countdown-overlay">
+        <div id="countdown-number">3</div>
+    </div>
+
+    <!-- نافذة النتيجة -->
+    <div id="result-modal">
+        <div class="result-card">
+            <h2>مبروك يا حبيبي! 🎉</h2>
+            <div class="result-amount" id="prize-text"></div>
+            <p class="result-message" id="romantic-msg"></p>
+
+            <div class="final-gift">
+                <strong>✨ عيديتك الحقيقية ✨</strong><br>
+                بوسة انا منوفى يعم 
+            </div>
+
+            <button class="btn-start" style="margin-top: 20px; font-size: 1rem; padding: 10px 30px;"
+                onclick="location.reload()">العب تاني 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        // --- إعدادات العجلة ---
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const segments = [{
+                text: "20 جنيه",
+                color: "#FFC312",
+                value: "20 جنيه"
+            },
+            {
+                text: "حضن ❤️",
+                color: "#C4E538",
+                value: "حضن دافي"
+            },
+            {
+                text: "50 جنيه",
+                color: "#12CBC4",
+                value: "50 جنيه"
+            },
+            {
+                text: "دبلّي",
+                color: "#FDA7DF",
+                value: "العيدية اتدبلت!"
+            },
+            {
+                text: "100 جنيه",
+                color: "#ED4C67",
+                value: "100 جنيه"
+            },
+            {
+                text: "200 جنيه",
+                color: "#F79F1F",
+                value: "200 جنيه"
+            }
+        ];
+
+        const messages = [
+            "أنتي أحلى حاجة في حياتي ❤️",
+            "مش مهم الفلوس… المهم انتي 😍",
+            "بحب ضحكتك أوي 😊",
+            "كل سنة وانتِ طيبة يا عمرى 🌹",
+            "وجودك في حياتي هو العيد الحقيقي ✨"
+        ];
+
+        let currentAngle = 0;
+        let isSpinning = false;
+        let spinVelocity = 0;
+        let animationFrameId;
+
+        // --- رسم العجلة ---
+        function drawWheel() {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = canvas.width / 2;
+            const arcSize = (2 * Math.PI) / segments.length;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            segments.forEach((segment, i) => {
+                const angle = currentAngle + i * arcSize;
+
+                // رسم القطاع
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + arcSize);
+                ctx.fillStyle = segment.color;
+                ctx.fill();
+                ctx.stroke();
+
+                // رسم النص
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(angle + arcSize / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#fff";
+                ctx.font = "bold 30px Tajawal";
+                ctx.shadowColor = "rgba(0,0,0,0.5)";
+                ctx.shadowBlur = 4;
+                ctx.fillText(segment.text, radius - 40, 10);
+                ctx.restore();
+            });
+        }
+
+        // --- بدء اللعبة ---
+        function startGame() {
+            document.getElementById('start-screen').style.opacity = 0;
+            setTimeout(() => {
+                document.getElementById('start-screen').style.display = 'none';
+                document.getElementById('game-container').style.display = 'flex';
+                drawWheel();
+                // محاولة تشغيل الموسيقى (قد تتطلب تفاعل المستخدم)
+                playMusic();
+            }, 800);
+        }
+
+        // --- التحكم بالموسيقى ---
+        function playMusic() {
+            const music = document.getElementById('bg-music');
+            music.volume = 0.5;
+            music.play().catch(e => console.log("Audio autoplay blocked, waiting for interaction"));
+        }
+
+        function toggleMusic() {
+            const music = document.getElementById('bg-music');
+            const btn = document.querySelector('.music-control');
+            if (music.paused) {
+                music.play();
+                btn.innerHTML = "🔊";
+            } else {
+                music.pause();
+                btn.innerHTML = "🔇";
+            }
+        }
+
+        // --- منطق الدوران ---
+        function spinWheel() {
+            if (isSpinning) return;
+            isSpinning = true;
+            document.getElementById('spinBtn').disabled = true;
+
+            // سرعة عشوائية عالية
+            spinVelocity = Math.random() * 0.2 + 0.3; // سرعة ابتدائية
+
+            // تشغيل العد التنازلي
+            startCountdown();
+
+            animate();
+        }
+
+        function animate() {
+            if (spinVelocity > 0.002) {
+                currentAngle += spinVelocity;
+                spinVelocity *= 0.985; // الاحتكاك (تقليل السرعة تدريجياً)
+                drawWheel();
+                animationFrameId = requestAnimationFrame(animate);
+            } else {
+                isSpinning = false;
+                spinVelocity = 0;
+                cancelAnimationFrame(animationFrameId);
+                determineWinner();
+            }
+        }
+
+        // --- العد التنازلي ---
+        function startCountdown() {
+            const overlay = document.getElementById('countdown-overlay');
+            const numEl = document.getElementById('countdown-number');
+            overlay.style.display = 'flex';
+            let count = 3;
+            numEl.innerText = count;
+
+            const interval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    numEl.innerText = count;
+                } else {
+                    clearInterval(interval);
+                    overlay.style.display = 'none';
+                }
+            }, 1000);
+        }
+
+        // --- تحديد الفائز ---
+        function determineWinner() {
+            const arcSize = (2 * Math.PI) / segments.length;
+            // حساب الزاوية الفعلية (معالجة اللفات الكاملة)
+            const normalizedAngle = currentAngle % (2 * Math.PI);
+
+            // المؤشر في الأعلى (زاوية 270 درجة أو 3PI/2 في نظام الكانفاس)
+            // نحتاج لحساب أي قطاع يلامس المؤشر
+            // المعادلة: (2PI - الزاوية الحالية + إزاحة المؤشر) % 2PI
+
+            // لتبسيط الأمر: نعرف أن المؤشر ثابت في الأعلى.
+            // العجلة تدور باتجاه عقارب الساعة.
+            // الزاوية التي تقابل المؤشر هي:
+
+            let winningIndex = Math.floor(((2 * Math.PI - normalizedAngle) + (Math.PI * 1.5)) % (2 * Math.PI) /
+                arcSize);
+
+            // تصحيح الفهرس إذا خرج عن النطاق
+            winningIndex = (winningIndex + segments.length) % segments.length;
+
+            showResult(segments[winningIndex]);
+        }
+
+        // --- عرض النتيجة ---
+        function showResult(prize) {
+            const modal = document.getElementById('result-modal');
+            const prizeText = document.getElementById('prize-text');
+            const msgText = document.getElementById('romantic-msg');
+
+            prizeText.innerText = prize.value;
+            msgText.innerText = messages[Math.floor(Math.random() * messages.length)];
+
+            // تشغيل المؤثرات
+            document.getElementById('win-sound').play();
+            fireConfetti();
+
+            modal.style.display = 'flex';
+        }
+
+        // --- تأثير الكونفيتي ---
+        function fireConfetti() {
+            var duration = 3 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = {
+                startVelocity: 30,
+                spread: 360,
+                ticks: 60,
+                zIndex: 70
+            };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            var interval = setInterval(function () {
+                var timeLeft = animationEnd - Date.now();
+
+                if (timeLeft <= 0) {
+                    return clearInterval(interval);
+                }
+
+                var particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, {
+                    particleCount,
+                    origin: {
+                        x: randomInRange(0.1, 0.3),
+                        y: Math.random() - 0.2
+                    }
+                }));
+                confetti(Object.assign({}, defaults, {
+                    particleCount,
+                    origin: {
+                        x: randomInRange(0.7, 0.9),
+                        y: Math.random() - 0.2
+                    }
+                }));
+            }, 250);
+        }
+
+        // رسم أولي
+        drawWheel();
+    </script>
+</body>
+
+</html>
